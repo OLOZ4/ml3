@@ -47,14 +47,17 @@ settings_stability <- list(
                     # (numatytasis umap.defaults n_epochs ~ 500 -> lėta)
                     umap_epochs = 100),
 
-  # klasterizavimo algoritmų parametrai (tie patys kaip UŽDUOTYJE 4)
-  cluster_count = 4,
+  # klasterizavimo algoritmų parametrai (kiekvienam algoritmui savo k:
+  # k-means -> 3 klasteriai, hierarchinis -> 2 klasteriai)
+  cluster_count = 3,             # k-means klasterių skaičius
+  hier_k = 2,                    # hierarchinio cutree klasterių skaičius
   kmeans = list(nstart = 25),
   hierarchical = list(method = "ward.D2"),
   dbscan = list(minPts = 50, eps = 1.73),
 
   # pakankamumo kreivei tikrinami imčių taškai
-  convergence_points = c(5, 10, 15),
+  # pakankamumo kreivei tikrinami imčių taškai (negali viršyti n_samples!)
+  convergence_points = c(3, 5, 10),
 
   data_dir = "datasets",
   visual_dir = "visuals/stability",
@@ -95,7 +98,7 @@ cluster_sample <- function(x, algorithm) {
            nstart = s$kmeans$nstart, iter.max = 100)$cluster
   } else if (algorithm == "hierarchical") {
     cutree(hclust(dist(x), method = s$hierarchical$method),
-           k = 2)
+           k = s$hier_k)
   } else if (algorithm == "dbscan") {
     as.integer(dbscan(x, eps = s$dbscan$eps,
                        minPts = s$dbscan$minPts)$cluster)
@@ -257,6 +260,10 @@ run_stability_experiment <- function() {
     )
   }))
 
+  # issaugom ir poru duomenis – grafikus galima perpiesti be perskaiciavimo
+  write.csv(pair_metrics,
+            file.path(s$visual_dir, "stability_pairs.csv"),
+            row.names = FALSE)
   write.csv(summary_table,
             file.path(s$visual_dir, "stability_summary.csv"),
             row.names = FALSE)

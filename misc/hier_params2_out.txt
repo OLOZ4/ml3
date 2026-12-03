@@ -1,0 +1,32 @@
+Rinkinys: ../datasets/a05.csv — 4114 eilutės, 8 požymiai
+k = 2 
+
+Rezultatai (rikiuota pagal siluetą):
+  linkage  distance cluster_sizes silhouette calinski_harabasz davies_bouldin
+   single euclidean        4112/2     0.8226             102.7         0.2911
+ complete euclidean        4112/2     0.8226             102.7         0.2911
+  average euclidean        4112/2     0.8226             102.7         0.2911
+   single manhattan        4112/2     0.7749             102.7         0.2911
+ complete manhattan        4112/2     0.7749             102.7         0.2911
+  average manhattan        4112/2     0.7749             102.7         0.2911
+  average    cosine     1781/2333     0.2639            1200.3         1.5624
+  ward.D2 manhattan     2446/1668     0.2503            1131.0         1.6879
+  ward.D2    cosine     1500/2614     0.2431            1062.1         1.5354
+ complete    cosine     2311/1803     0.2150             944.8         1.8653
+  ward.D2 euclidean     1722/2392     0.2099            1174.1         1.5590
+   single    cosine        4112/2     0.0393             102.7         0.2911
+ valid                                                 note
+ FALSE  degeneruota: maziausias klasteris 2 < 206 (5% riba)
+ FALSE  degeneruota: maziausias klasteris 2 < 206 (5% riba)
+ FALSE  degeneruota: maziausias klasteris 2 < 206 (5% riba)
+ FALSE  degeneruota: maziausias klasteris 2 < 206 (5% riba)
+ FALSE  degeneruota: maziausias klasteris 2 < 206 (5% riba)
+ FALSE  degeneruota: maziausias klasteris 2 < 206 (5% riba)
+  TRUE                                                     
+ FALSE ward.D2 apibrėžtas tik euklidei — tik demonstracijai
+ FALSE ward.D2 apibrėžtas tik euklidei — tik demonstracijai
+  TRUE                                                     
+  TRUE                                                     
+ FALSE  degeneruota: maziausias klasteris 2 < 206 (5% riba)
+
+Išvestis: hierarchical_params2.csv ir hierarchical_params2.png 

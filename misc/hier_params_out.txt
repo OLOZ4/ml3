@@ -1,0 +1,49 @@
+Rinkinys: ../datasets/a05.csv — 4114 eilutės, 8 požymiai
+k = 2 
+
+Rezultatai (rikiuota pagal siluetą):
+  linkage  distance cluster_sizes silhouette calinski_harabasz davies_bouldin
+   single euclidean        4112/2     0.8226             102.7         0.2911
+   single   maximum        4112/2     0.8226             102.7         0.2911
+   single manhattan        4112/2     0.8226             102.7         0.2911
+   single minkowski        4112/2     0.8226             102.7         0.2911
+ complete euclidean        4112/2     0.8226             102.7         0.2911
+ complete manhattan        4112/2     0.8226             102.7         0.2911
+  average euclidean        4112/2     0.8226             102.7         0.2911
+  average   maximum        4112/2     0.8226             102.7         0.2911
+  average manhattan        4112/2     0.8226             102.7         0.2911
+  average minkowski        4112/2     0.8226             102.7         0.2911
+ centroid manhattan        4112/2     0.8226             102.7         0.2911
+   median euclidean        4112/2     0.8226             102.7         0.2911
+   median   maximum        4112/2     0.8226             102.7         0.2911
+   median manhattan        4112/2     0.8226             102.7         0.2911
+   median minkowski        4112/2     0.8226             102.7         0.2911
+ mcquitty euclidean        4112/2     0.8226             102.7         0.2911
+ mcquitty   maximum        4112/2     0.8226             102.7         0.2911
+ mcquitty manhattan        4112/2     0.8226             102.7         0.2911
+ mcquitty minkowski        4112/2     0.8226             102.7         0.2911
+   single  canberra        4113/1     0.8091              45.3         0.1355
+ centroid euclidean        4113/1     0.8091              45.3         0.1355
+ centroid   maximum        4113/1     0.8091              45.3         0.1355
+ centroid minkowski        4113/1     0.8091              45.3         0.1355
+ complete   maximum        4109/5     0.7790              98.6         1.1060
+ complete minkowski        4109/5     0.7790              98.6         1.1060
+  average  canberra     2485/1629     0.2573            1337.1         1.5523
+   ward.D euclidean     2630/1484     0.2210            1088.0         1.6681
+  ward.D2 euclidean     1722/2392     0.2099            1174.1         1.5590
+ complete  canberra      3733/381     0.2065             486.1         1.3727
+ mcquitty  canberra     1571/2543     0.1713             971.2         1.6638
+ centroid  canberra        4113/1    -0.0918               0.5         1.2690
+   median  canberra        4113/1    -0.2678               0.1         2.4195
+  ward.D2   maximum          <NA>         NA                NA             NA
+  ward.D2 manhattan          <NA>         NA                NA             NA
+  ward.D2  canberra          <NA>         NA                NA             NA
+  ward.D2 minkowski          <NA>         NA                NA             NA
+   ward.D   maximum          <NA>         NA                NA             NA
+   ward.D manhattan          <NA>         NA                NA             NA
+   ward.D  canberra          <NA>         NA                NA             NA
+   ward.D minkowski          <NA>         NA                NA             NA
+
+Išvestis: hierarchical_params.csv ir hierarchical_params.png 
+Geriausia kombinacija: average / canberra 
+EXIT:0
