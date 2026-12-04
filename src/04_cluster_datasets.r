@@ -38,7 +38,7 @@ if (!exists("say")) say <- function(verbose, ...) if (verbose) cat(...)
 settings_cluster_all <- list(
   verbose = TRUE,               # TRUE = spausdinti šios užduoties žinutes
 
-  cluster_count = 4,             # KLASTERIŲ SKAIČIUS k-means ir hierarchiniam
+  cluster_count = 3,             # KLASTERIŲ SKAIČIUS k-means ir hierarchiniam
 
   # kuriuos rinkinius klasterizuoti (datasets/ aplanke)
   datasets = c("a05.csv", "a05_pca_2.csv", "a05_pca_6.csv",

@@ -57,7 +57,7 @@ settings_stability <- list(
 
   # pakankamumo kreivei tikrinami imčių taškai
   # pakankamumo kreivei tikrinami imčių taškai (negali viršyti n_samples!)
-  convergence_points = c(3, 5, 10),
+  convergence_points = c(1,2,4,6,8,10),
 
   data_dir = "datasets",
   visual_dir = "visuals/stability",
