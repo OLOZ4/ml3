@@ -10,11 +10,21 @@
 #       būtų pervertintas
 #    4. Klasterizavimas (k-means / hierarchinis / DBSCAN)
 #
-#  Stabilumas: visų imčių porų ARI/NMI/Jaccard TIK BENDRIEMS objektams
-#  (sankirtos būdas — tinka visiems algoritmams, nes hierarchinis ir
-#  DBSCAN neturi predict). Objektai derinami pagal ID (source eilutę),
+#  STABILUMAS (paliktas): visų imčių porų ARI/NMI/Jaccard TIK BENDRIEMS
+#  objektams (sankirtos būdas — tinka visiems algoritmams, nes hierarchinis
+#  ir DBSCAN neturi predict). Objektai derinami pagal ID (source eilutę),
 #  ne pagal eilės numerį imtyje. Dvi 80 % imtys vidutiniškai turi
 #  ~64 % bendrų objektų.
+#
+#  ATSKAITOS PALYGINIMAS (naujas):
+#    - Išoriniai matai (Jaccard, ARI, NMI): KIEKVIENA imtis lyginama su
+#      ORIGINALIA aibe (pilnas rinkinys, 8 požymiai), suklasterizuota
+#      TUO PAČIU algoritmu. Originalios erdvės klasterizavimas yra
+#      atskaita VISOMS to paties algoritmo dimensijoms (originali,
+#      pca_2, pca_6, umap_2, umap_6). Iš visų N imčių (toje pačioje
+#      erdvėje ir tame pačiame klasterizavime) vedamas vidurkis ± SN.
+#    - Vidiniai matai (Silueto, CH, DBI): kiekvienai imčiai apskaičiuojami
+#      IMTIES erdvėje, iš visų N imčių vedamas vidurkis ± SN.
 #
 #  Pakankamumas: braižomas ARI vidurkis didėjant N (konvergencijos grafikas);
 #  lentelėse — vidurkis ± st. nuokrypis; boxplot ARI pasiskirstymui.
@@ -105,6 +115,43 @@ cluster_sample <- function(x, algorithm) {
   }
 }
 
+# Calinski-Harabasz (ta pati formule kaip UŽDUOTYJE 4; savarankiška kopija,
+# jei 04 dar nepakrautas)
+if (!exists("calinski_harabasz")) {
+  calinski_harabasz <- function(features, clusters) {
+    features <- as.matrix(features)
+    ids <- sort(unique(clusters)); k <- length(ids); n <- nrow(features)
+    if (k < 2 || k >= n) return(NA_real_)
+    centers <- as.matrix(aggregate(features, by = list(g = clusters),
+                                    mean)[, -1])
+    Wk <- sum(sapply(seq_len(k), function(i) {
+      m <- features[clusters == ids[i], , drop = FALSE]
+      sum((sweep(m, 2, centers[i, ]))^2)
+    }))
+    Bk <- sum(sapply(seq_len(k), function(i)
+      sum(clusters == ids[i]) * sum((centers[i, ] - colMeans(features))^2)))
+    (Bk / (k - 1)) / (Wk / (n - k))
+  }
+}
+
+# Davies-Bouldin (ta pati formule kaip UŽDUOTYJE 4)
+if (!exists("davies_bouldin")) {
+  davies_bouldin <- function(features, clusters) {
+    features <- as.matrix(features)
+    ids <- sort(unique(clusters)); k <- length(ids)
+    if (k < 2) return(NA_real_)
+    centers <- as.matrix(aggregate(features, by = list(g = clusters),
+                                    mean)[, -1])
+    S <- sapply(seq_len(k), function(i) {
+      m <- features[clusters == ids[i], , drop = FALSE]
+      mean(sqrt(rowSums((sweep(m, 2, centers[i, ]))^2)))
+    })
+    mean(sapply(seq_len(k), function(i)
+      max(sapply(setdiff(seq_len(k), i), function(j)
+        (S[i] + S[j]) / sqrt(sum((centers[i, ] - centers[j, ])^2))))))
+  }
+}
+
 # ==============================================================================
 # POSISTEMĖS: išorinių matų skaičiavimas TIK BENDRIEMS objektams
 # ==============================================================================
@@ -187,9 +234,22 @@ run_stability_experiment <- function() {
     sort(sample(n, round(n * s$sample_fraction)))
   })
 
+  # ATSKAITA: pilnas rinkinys (originali 8-požymių erdvė), suklasterizuotas
+  # kiekvienu algoritmu — naudojamas kaip atskaita VISOMS to paties
+  # algoritmo erdvėms (originali, pca_2, pca_6, umap_2, umap_6)
+  reference_labels <- list()
+  for (algorithm in algorithms) {
+    reference_labels[[algorithm]] <-
+      cluster_sample(base_features, algorithm)
+    say(verbose, sprintf("  atskaita (%s, originali erdvė): %d klasteriai\n",
+                         algorithm,
+                         length(unique(reference_labels[[algorithm]]))))
+  }
+
   # rezultatų struktūros
   pair_metrics <- data.frame()   # visos imčių poros x erdvės x algoritmai
   internal_by_sample <- data.frame()  # vidiniai matai kiekvienai imčiai
+  external_by_sample <- data.frame() # imtis vs atskaita, kiekvienai imčiai
 
   # skaičiavimas: erdvė x algoritmas -> N imtys -> visos poros
   for (sp_idx in seq_along(spaces)) {
@@ -213,15 +273,35 @@ run_stability_experiment <- function() {
         list(ids = ids, clusters = clusters, x = x)
       })
 
-      # vidiniai matai kiekvienai imčiai
+      # vidiniai matai (silueto, CH, DBI) kiekvienai imčiai — IMTIES erdvėje;
+      # isoriniai matai: imtis vs ATSKAITA (originalios erdvės klasterizavimas
+      # tuo paciu algoritmu) — visos imties eilutes yra atskaitoje
+      ref <- reference_labels[[algorithm]]
       for (i in seq_along(sample_results)) {
         res <- sample_results[[i]]
-        sil <- if (length(unique(res$clusters)) < 2) NA_real_ else
+        k_eff <- length(unique(res$clusters))
+        sil <- if (k_eff < 2) NA_real_ else
           mean(cluster::silhouette(res$clusters, dist(res$x))[, "sil_width"])
+        ch  <- if (k_eff < 2) NA_real_ else calinski_harabasz(res$x, res$clusters)
+        dbi <- if (k_eff < 2) NA_real_ else davies_bouldin(res$x, res$clusters)
         internal_by_sample <- rbind(internal_by_sample, data.frame(
           space = sp_name, algorithm = algorithm, sample = i - 1,
-          silhouette = sil
+          silhouette = sil, calinski_harabasz = ch, davies_bouldin = dbi
         ))
+        if (k_eff >= 2) {
+          m <- pairwise_metrics(res$clusters, ref[res$ids])
+          external_by_sample <- rbind(external_by_sample, data.frame(
+            space = sp_name, algorithm = algorithm, sample = i - 1,
+            n_sample = length(res$ids),
+            jaccard = m["jaccard"], ari = m["ari"], nmi = m["nmi"]
+          ))
+        } else {
+          external_by_sample <- rbind(external_by_sample, data.frame(
+            space = sp_name, algorithm = algorithm, sample = i - 1,
+            n_sample = length(res$ids),
+            jaccard = NA_real_, ari = NA_real_, nmi = NA_real_
+          ))
+        }
       }
 
       # visos imčių poros: matai TIK bendriems objektams
@@ -326,26 +406,54 @@ run_stability_experiment <- function() {
          width = s$plot$width, height = s$plot$height,
          dpi = s$plot$dpi, units = "in")
 
-  # 4. vidiniai matai lentelėje: vidurkis ± SN kiekvienai erdvei
+  # 4. ISORINIU MATU lentelė: kiekviena imtis vs ATSKAITA (originalios
+  #    erdves klasterizavimas tuo paciu algoritmu) -> vidurkis ± SN
+  #    per visas N imtis (toje pacioje erdveje ir klasterizavime)
+  external_summary <- do.call(rbind, lapply(split(external_by_sample,
+    paste(external_by_sample$space, external_by_sample$algorithm)),
+    function(df) data.frame(
+      space = df$space[1], algorithm = df$algorithm[1],
+      n_samples = nrow(df),
+      jaccard_mean = mean(df$jaccard), jaccard_sd = sd(df$jaccard),
+      ari_mean = mean(df$ari), ari_sd = sd(df$ari),
+      nmi_mean = mean(df$nmi), nmi_sd = sd(df$nmi)
+    )))
+
+  write.csv(external_by_sample,
+            file.path(s$visual_dir, "stability_external_by_sample.csv"),
+            row.names = FALSE)
+  write.csv(external_summary,
+            file.path(s$visual_dir, "stability_external.csv"),
+            row.names = FALSE)
+
+  # 5. vidiniai matai (silueto, CH, DBI): vidurkis ± SN per imtis
   internal_summary <- do.call(rbind, lapply(split(internal_by_sample,
     paste(internal_by_sample$space, internal_by_sample$algorithm)),
     function(df) data.frame(
       space = df$space[1], algorithm = df$algorithm[1],
-      silhouette_mean = mean(df$silhouette),
-      silhouette_sd = sd(df$silhouette)
+      silhouette_mean = mean(df$silhouette), silhouette_sd = sd(df$silhouette),
+      ch_mean = mean(df$calinski_harabasz), ch_sd = sd(df$calinski_harabasz),
+      dbi_mean = mean(df$davies_bouldin), dbi_sd = sd(df$davies_bouldin)
     )))
 
+  write.csv(internal_by_sample,
+            file.path(s$visual_dir, "stability_internal_by_sample.csv"),
+            row.names = FALSE)
   write.csv(internal_summary,
             file.path(s$visual_dir, "stability_internal.csv"),
             row.names = FALSE)
 
   # spausdinimas
-  say(verbose, "\n  Stabilumo lentelė (ARI/NMI/Jaccard vidurkis ± st. nuokrypis):\n")
+  say(verbose, "\n  Stabilumo lentelė (imčių poros; ARI/NMI/Jaccard vidurkis ± SN):\n")
   print(summary_table, row.names = FALSE, digits = 3)
-  say(verbose, "\n  Vidinių matų lentelė (Silhouette vidurkis ± SN per imtis):\n")
+  say(verbose, "\n  Atskaitos lentelė (imtis vs originalios erdvės klasterizavimas; vidurkis ± SN):\n")
+  print(external_summary, row.names = FALSE, digits = 3)
+  say(verbose, "\n  Vidinių matų lentelė (silueto/CH/DBI vidurkis ± SN per imtis):\n")
   print(internal_summary, row.names = FALSE, digits = 3)
   say(verbose, "\n  Grafikai ir lentelės:", s$visual_dir, "\n")
 
   invisible(list(pairs = pair_metrics, internal = internal_by_sample,
-                 summary = summary_table))
+                 external = external_by_sample,
+                 summary = summary_table, external_summary = external_summary,
+                 internal_summary = internal_summary))
 }
