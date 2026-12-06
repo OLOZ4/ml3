@@ -77,7 +77,7 @@ ml3/
 
 ```bash
 # su git
-git clone <repo-url>
+git clone https://github.com/OLOZ4/ml3
 cd ml3
 
 # arba be git: "Code" -> "Download ZIP" -> išarchyvuoti -> cd ml3
